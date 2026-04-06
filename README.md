@@ -34,6 +34,8 @@ A self-hosted Docker setup for the [Ubiquiti UniFi Network Application](https://
 
 The container is intentionally run as **root** so that UniFi can bind to privileged ports and manage its own data directories without additional capability grants.
 
+> **MongoDB separation:** The UniFi apt package normally depends on `mongodb-org-server` and related packages. The Dockerfile uses `equivs` to create lightweight dummy packages that satisfy those apt dependencies without installing a local MongoDB server. All database operations go to the external MongoDB container in the Compose stack.
+
 ---
 
 ## Repository Structure

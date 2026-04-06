@@ -36,7 +36,36 @@ RUN apt-get update && \
         jsvc \
         libcap2 \
         binutils \
+        equivs \
     && rm -rf /var/lib/apt/lists/*
+
+# ── Dummy MongoDB packages ────────────────────────────────────
+# The UniFi apt package has hard dependencies on mongodb-org-server and
+# related packages. We satisfy those dependencies with dummy packages so
+# that NO local MongoDB server is installed — the application connects to
+# the external MongoDB container defined via environment variables.
+RUN for pkg in \
+        mongodb-org \
+        mongodb-org-server \
+        mongodb-org-mongos \
+        mongodb-org-database \
+        mongodb-org-tools \
+        mongodb-org-database-tools-extra \
+        mongodb-org-shell; \
+    do \
+        printf 'Section: misc\nPriority: optional\nStandards-Version: 3.9.2\nPackage: %s\nVersion: 999\nArchitecture: all\nDescription: Dummy – external MongoDB container used instead\n' \
+            "${pkg}" > /tmp/${pkg}.ctl; \
+        cd /tmp && equivs-build /tmp/${pkg}.ctl; \
+    done && \
+    dpkg -i /tmp/mongodb-org_999_all.deb \
+            /tmp/mongodb-org-server_999_all.deb \
+            /tmp/mongodb-org-mongos_999_all.deb \
+            /tmp/mongodb-org-database_999_all.deb \
+            /tmp/mongodb-org-tools_999_all.deb \
+            /tmp/mongodb-org-database-tools-extra_999_all.deb \
+            /tmp/mongodb-org-shell_999_all.deb && \
+    apt-get purge -y --autoremove equivs && \
+    rm -rf /var/lib/apt/lists/* /tmp/mongodb-*
 
 # ── UniFi Network Application ─────────────────────────────────
 # Add the official Ubiquiti apt repository and install UniFi
